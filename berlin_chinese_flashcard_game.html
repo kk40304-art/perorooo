@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perros Berliner Chinesischspiel</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1f2937;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 214, 102, 0.95) 0 10%, transparent 28%),
+        radial-gradient(circle at 85% 15%, rgba(239, 68, 68, 0.7) 0 8%, transparent 25%),
+        linear-gradient(135deg, #f7d774 0%, #f3b562 34%, #87bdd8 68%, #3b82a0 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,0.18) 10px 12px, transparent 12px 36px),
+        linear-gradient(0deg, transparent 0 34px, rgba(0,0,0,0.13) 34px 36px, transparent 36px 72px);
+      mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+    }
+
+    .city {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 150px;
+      pointer-events: none;
+      opacity: 0.7;
+      background:
+        linear-gradient(to top, rgba(31,41,55,0.95) 0 42px, transparent 42px),
+        linear-gradient(to top, rgba(31,41,55,0.9) 0 90px, transparent 90px) 4% bottom / 55px 120px no-repeat,
+        linear-gradient(to top, rgba(31,41,55,0.86) 0 115px, transparent 115px) 17% bottom / 70px 135px no-repeat,
+        linear-gradient(to top, rgba(31,41,55,0.9) 0 75px, transparent 75px) 32% bottom / 80px 115px no-repeat,
+        linear-gradient(to top, rgba(31,41,55,0.9) 0 130px, transparent 130px) 54% bottom / 48px 145px no-repeat,
+        linear-gradient(to top, rgba(31,41,55,0.88) 0 92px, transparent 92px) 72% bottom / 92px 120px no-repeat,
+        linear-gradient(to top, rgba(31,41,55,0.9) 0 110px, transparent 110px) 91% bottom / 70px 138px no-repeat;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 2;
+      width: min(960px, 94vw);
+      margin: 0 auto;
+      padding: 22px 0 120px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: white;
+      text-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 5vw, 2.5rem);
+      line-height: 1.05;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      font-weight: 700;
+      opacity: .94;
+    }
+
+    .scorebox {
+      background: rgba(255,255,255,.88);
+      color: #111827;
+      border-radius: 22px;
+      padding: 10px 14px;
+      font-weight: 900;
+      box-shadow: 0 12px 28px rgba(0,0,0,.18);
+      min-width: 116px;
+      text-align: center;
+    }
+
+    .card {
+      background: rgba(255,255,255,.93);
+      border: 3px solid rgba(255,255,255,.7);
+      border-radius: 30px;
+      padding: clamp(16px, 4vw, 30px);
+      box-shadow: 0 22px 60px rgba(0,0,0,.24);
+      backdrop-filter: blur(8px);
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: #111827;
+      color: white;
+      font-weight: 900;
+      margin-bottom: 14px;
+    }
+
+    .progress {
+      height: 13px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 24px;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+      transition: width .25s ease;
+    }
+
+    .hanzi {
+      font-size: clamp(3rem, 14vw, 6rem);
+      font-weight: 950;
+      text-align: center;
+      line-height: 1;
+      margin-top: 8px;
+    }
+
+    .pinyin {
+      font-size: clamp(1.2rem, 5vw, 2rem);
+      font-weight: 800;
+      text-align: center;
+      color: #4b5563;
+      margin: 10px 0 24px;
+    }
+
+    .question-text {
+      font-size: clamp(1.35rem, 5vw, 2.25rem);
+      font-weight: 950;
+      line-height: 1.25;
+      text-align: center;
+      margin: 10px 0 20px;
+    }
+
+    .translation {
+      text-align: center;
+      color: #6b7280;
+      font-weight: 750;
+      margin: -8px 0 18px;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button, .tile {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .choice, .mainbtn, .ghostbtn {
+      border: 3px solid #d1d5db;
+      border-radius: 20px;
+      background: white;
+      padding: 16px 12px;
+      font-size: clamp(1rem, 4.2vw, 1.18rem);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #d1d5db;
+      transition: transform .08s ease, box-shadow .08s ease, border .15s ease, background .15s ease;
+    }
+
+    .choice:active, .mainbtn:active, .ghostbtn:active, .tile:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 #d1d5db;
+    }
+
+    .choice.correct, .tile.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+      box-shadow: 0 8px 0 #16a34a;
+    }
+
+    .choice.wrong, .tile.wrong {
+      border-color: #dc2626;
+      background: #fee2e2;
+      box-shadow: 0 8px 0 #dc2626;
+    }
+
+    .feedback {
+      min-height: 34px;
+      margin: 18px 0 8px;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 950;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .mainbtn {
+      background: #111827;
+      color: white;
+      border-color: #111827;
+      box-shadow: 0 8px 0 #374151;
+      min-width: 180px;
+    }
+
+    .ghostbtn {
+      background: #f9fafb;
+      color: #111827;
+      min-width: 150px;
+    }
+
+    .hidden { display: none !important; }
+
+    .bank, .answer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      min-height: 72px;
+      padding: 14px;
+      border-radius: 22px;
+    }
+
+    .bank {
+      background: #f3f4f6;
+      border: 3px dashed #cbd5e1;
+      margin-top: 14px;
+    }
+
+    .answer {
+      background: #ecfeff;
+      border: 3px dashed #0891b2;
+      margin: 14px 0;
+    }
+
+    .tile {
+      background: white;
+      border: 3px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-size: clamp(1.2rem, 5vw, 1.75rem);
+      font-weight: 950;
+      cursor: grab;
+      box-shadow: 0 7px 0 #cbd5e1;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    .tile small {
+      display: block;
+      font-size: .76rem;
+      color: #6b7280;
+      margin-top: 2px;
+      font-weight: 800;
+    }
+
+    .answer-label, .bank-label {
+      text-align: center;
+      font-size: .95rem;
+      color: #4b5563;
+      font-weight: 900;
+      margin: 6px 0;
+    }
+
+    .result {
+      text-align: center;
+    }
+
+    .result .big {
+      font-size: clamp(2rem, 9vw, 4rem);
+      font-weight: 1000;
+      margin: 10px 0;
+    }
+
+    .result p {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #4b5563;
+    }
+
+    @media (max-width: 620px) {
+      .topbar { align-items: flex-start; }
+      .choices { grid-template-columns: 1fr; }
+      .scorebox { font-size: .9rem; min-width: 96px; }
+      .card { border-radius: 24px; }
+      .tile { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="city"></div>
+  <main class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Perros Berliner Chinesischspiel</h1>
+        <p>字卡 + Grammatiktraining</p>
+      </div>
+      <div class="scorebox">
+        Punkte<br><span id="scoreText">0 / 0</span>
+      </div>
+    </header>
+
+    <section id="startScreen" class="card result">
+      <div class="phase-pill">🇩🇪 Berlin-Modus</div>
+      <div class="big">Los geht’s!</div>
+      <p>Phase 1: Vokabelkarten. Phase 2: Satz-Puzzle wie bei Duolingo.</p>
+      <p>Tippe oder ziehe die Bausteine. Alles ist auch fürs Handy gemacht.</p>
+      <div class="actions">
+        <button class="mainbtn" onclick="startGame()">Spiel starten</button>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="card hidden">
+      <div id="phasePill" class="phase-pill">Phase 1｜Vokabelkarten</div>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+
+      <div id="flashcardArea">
+        <div id="hanzi" class="hanzi"></div>
+        <div id="pinyin" class="pinyin"></div>
+        <div id="choices" class="choices"></div>
+      </div>
+
+      <div id="grammarArea" class="hidden">
+        <div id="grammarHanzi" class="question-text"></div>
+        <div id="grammarPinyin" class="translation"></div>
+        <div id="grammarQuestion" class="translation"></div>
+        <div id="grammarHint" class="translation"></div>
+        <div class="answer-label">Antwortfeld：Tippe hier die Wörter in der richtigen Reihenfolge hinein.</div>
+        <div id="answerBox" class="answer" ondragover="allowDrop(event)" ondrop="dropToAnswer(event)"></div>
+        <div class="bank-label">Wortbank：Tippe oder ziehe die Bausteine.</div>
+        <div id="wordBank" class="bank" ondragover="allowDrop(event)" ondrop="dropToBank(event)"></div>
+        <div class="actions">
+          <button id="checkBtn" class="mainbtn" onclick="checkGrammar()">Antwort prüfen</button>
+          <button id="clearBtn" class="ghostbtn" onclick="clearAnswer()">Zurücksetzen</button>
+        </div>
+      </div>
+
+      <div id="feedback" class="feedback"></div>
+      <div class="actions">
+        <button id="nextBtn" class="mainbtn hidden" onclick="nextQuestion()">Weiter</button>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="card result hidden">
+      <div class="phase-pill">🏁 Fertig</div>
+      <div id="finalTitle" class="big"></div>
+      <p id="finalText"></p>
+      <div class="actions">
+        <button class="mainbtn" onclick="restartGame()">Noch einmal spielen</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const flashcards = [
+      { hanzi: "看書", pinyin: "kàn shū", answer: "Bücher lesen", options: ["Bücher lesen", "Singen", "Kochen", "Milchtee trinken"] },
+      { hanzi: "聽音樂", pinyin: "tīng yīnyuè", answer: "Musik hören", options: ["Tanzen", "Musik hören", "Frühstück essen", "Schlafen"] },
+      { hanzi: "唱歌", pinyin: "chàng gē", answer: "Singen", options: ["Schwimmen", "Singen", "Ham essen", "Lesen"] },
+      { hanzi: "做飯", pinyin: "zuò fàn", answer: "Kochen", options: ["Kochen", "Tanzen", "Saft trinken", "Zur Schule gehen"] },
+      { hanzi: "跳舞", pinyin: "tiào wǔ", answer: "Tanzen", options: ["Arbeiten", "Tanzen", "Sojamilch trinken", "Brot essen"] },
+      { hanzi: "吃飯", pinyin: "chī fàn", answer: "Essen", options: ["Essen", "Singen", "Mit dem Hund spielen", "Duschen"] },
+      { hanzi: "蛋餅", pinyin: "dànbǐng", answer: "Eierpfannkuchen", options: ["Gedämpfter Bun", "Eierpfannkuchen", "Saft", "Schinken"] },
+      { hanzi: "奶茶", pinyin: "nǎichá", answer: "Milchtee", options: ["Milchtee", "Milch", "Sojamilch", "Brot"] },
+      { hanzi: "包子", pinyin: "bāozi", answer: "Gedämpfter Bun", options: ["Frittierter Teigstab", "Gedämpfter Bun", "Ding", "anders"] },
+      { hanzi: "豆漿", pinyin: "dòujiāng", answer: "Sojamilch", options: ["Sojamilch", "Saft", "Frühstück", "Abendessen"] },
+      { hanzi: "油條", pinyin: "yóutiáo", answer: "Frittierter Teigstab", options: ["Brot", "Frittierter Teigstab", "Milch", "Eierpfannkuchen"] },
+      { hanzi: "牛奶", pinyin: "niúnǎi", answer: "Milch", options: ["Milch", "Milchtee", "Schinken", "Bohne"] },
+      { hanzi: "果汁", pinyin: "guǒzhī", answer: "Saft", options: ["Saft", "Fleisch", "Nudeln", "Reis"] },
+      { hanzi: "猴子", pinyin: "hóuzi", answer: "Affe", options: ["Fuchs", "Elefant", "Affe", "Schildkröte"] },
+      { hanzi: "狐狸", pinyin: "húlí", answer: "Fuchs", options: ["Schaf", "Fuchs", "Nilpferd", "Chamäleon"] },
+      { hanzi: "大象", pinyin: "dàxiàng", answer: "Elefant", options: ["Elefant", "Affe", "Strauß", "Eidechse"] }
+    ];
+
+    const grammarQuestions = [
+      {
+        promptHanzi: "你今天早飯想吃什麼？",
+        promptPinyin: "Nǐ jīntiān zǎofàn xiǎng chī shénme?",
+        question: "Baue die Antwort: Ich möchte einen Baozi und außerdem eine Tasse Sojamilch.",
+        grammarHanzi: "要……，還要……",
+        grammarPinyin: "yào..., hái yào...",
+        answer: ["我", "要", "一個", "包子", "還要", "一杯", "豆漿"],
+        extra: ["看書", "可是", "去過"]
+      },
+      {
+        promptHanzi: "你有吃過油條嗎？",
+        promptPinyin: "Nǐ yǒu chī guò yóutiáo ma?",
+        question: "Baue die Antwort: Ich habe schon Youtiao gegessen.",
+        grammarHanzi: "V + 過",
+        grammarPinyin: "V + guò",
+        answer: ["我", "有", "吃過", "油條"],
+        extra: ["還要", "一邊", "包子", "嗎"]
+      },
+      {
+        promptHanzi: "你有吃過蛋餅嗎？",
+        promptPinyin: "Nǐ yǒu chī guò dànbǐng ma?",
+        question: "Baue die Antwort: Ich habe noch nie Danbing gegessen.",
+        grammarHanzi: "沒……過……",
+        grammarPinyin: "méi... guò...",
+        answer: ["我", "沒", "吃過", "蛋餅"],
+        extra: ["要不要", "一起", "奶茶"]
+      },
+      {
+        promptHanzi: "我們今天做什麼？",
+        promptPinyin: "Wǒmen jīntiān zuò shénme?",
+        question: "Baue die Antwort: Wollen wir zusammen frühstücken gehen?",
+        grammarHanzi: "要不要一起……？",
+        grammarPinyin: "yào bú yào yìqǐ...?",
+        answer: ["要不要", "一起", "去", "吃", "早飯"],
+        extra: ["可是", "過", "狐狸"]
+      },
+      {
+        promptHanzi: "你在家喜歡做什麼？",
+        promptPinyin: "Nǐ zài jiā xǐhuān zuò shénme?",
+        question: "Baue die Antwort: Ich lese und höre gleichzeitig Musik.",
+        grammarHanzi: "一邊……，一邊……",
+        grammarPinyin: "yìbiān..., yìbiān...",
+        answer: ["我", "一邊", "看書", "一邊", "聽音樂"],
+        extra: ["包子", "要", "跟"]
+      },
+      {
+        promptHanzi: "你喜歡喝什麼？",
+        promptPinyin: "Nǐ xǐhuān hē shénme?",
+        question: "Baue die Antwort: Ich mag Milchtee, aber ich mag keine Sojamilch.",
+        grammarHanzi: "但是 / 可是",
+        grammarPinyin: "dànshì / kěshì",
+        answer: ["我", "喜歡", "奶茶", "但是", "我", "不喜歡", "豆漿"],
+        extra: ["吃過", "一起", "大象"]
+      },
+      {
+        promptHanzi: "你今天要喝什麼？",
+        promptPinyin: "Nǐ jīntiān yào hē shénme?",
+        question: "Baue die Antwort: Heute möchte ich Milch und Saft trinken.",
+        grammarHanzi: "跟",
+        grammarPinyin: "gēn",
+        answer: ["我", "今天", "要", "喝", "牛奶", "跟", "果汁"],
+        extra: ["沒", "跳舞", "要不要"]
+      },
+      {
+        promptHanzi: "猴子今天想吃什麼？",
+        promptPinyin: "Hóuzi jīntiān xiǎng chī shénme?",
+        question: "Baue die Antwort: Der Affe möchte Brot essen und außerdem Saft trinken.",
+        grammarHanzi: "要……，還要……",
+        grammarPinyin: "yào..., hái yào...",
+        answer: ["猴子", "要", "吃", "麵包", "還要", "喝", "果汁"],
+        extra: ["可是", "唱歌", "過"]
+      }
+    ];
+
+    let phase = 1;
+    let flashIndex = 0;
+    let grammarIndex = 0;
+    let score = 0;
+    let total = flashcards.length + grammarQuestions.length;
+    let locked = false;
+    let selectedTiles = [];
+
+    const $ = id => document.getElementById(id);
+
+    const pinyinMap = {
+      "我": "wǒ", "你": "nǐ", "有": "yǒu", "沒": "méi", "要": "yào", "要不要": "yào bú yào",
+      "一個": "yí ge", "一杯": "yì bēi", "一邊": "yìbiān", "一起": "yìqǐ", "今天": "jīntiān",
+      "包子": "bāozi", "豆漿": "dòujiāng", "油條": "yóutiáo", "蛋餅": "dànbǐng", "奶茶": "nǎichá",
+      "牛奶": "niúnǎi", "果汁": "guǒzhī", "麵包": "miànbāo", "早飯": "zǎofàn", "猴子": "hóuzi",
+      "吃過": "chī guò", "去過": "qù guò", "吃": "chī", "喝": "hē", "去": "qù", "看書": "kàn shū",
+      "聽音樂": "tīng yīnyuè", "跳舞": "tiào wǔ", "唱歌": "chàng gē", "喜歡": "xǐhuān", "不喜歡": "bù xǐhuān",
+      "但是": "dànshì", "可是": "kěshì", "跟": "gēn", "還要": "hái yào", "嗎": "ma", "過": "guò",
+      "狐狸": "húlí", "大象": "dàxiàng", "，": "", "。": "", "？": ""
+    };
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+      phase = 1;
+      flashIndex = 0;
+      grammarIndex = 0;
+      score = 0;
+      locked = false;
+      selectedTiles = [];
+      shuffleInPlace(flashcards);
+      shuffleInPlace(grammarQuestions);
+      $("startScreen").classList.add("hidden");
+      $("resultScreen").classList.add("hidden");
+      $("gameScreen").classList.remove("hidden");
+      showFlashcard();
+      updateScore();
+    }
+
+    function shuffleInPlace(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function updateScore() {
+      $("scoreText").textContent = `${score} / ${total}`;
+      const done = flashIndex + grammarIndex;
+      $("bar").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function showFlashcard() {
+      locked = false;
+      $("phasePill").textContent = "Phase 1｜Vokabelkarten";
+      $("flashcardArea").classList.remove("hidden");
+      $("grammarArea").classList.add("hidden");
+      $("nextBtn").classList.add("hidden");
+      $("feedback").textContent = "";
+
+      const card = flashcards[flashIndex];
+      $("hanzi").textContent = card.hanzi;
+      $("pinyin").textContent = card.pinyin;
+      $("choices").innerHTML = "";
+
+      shuffle(card.options).forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.textContent = opt;
+        btn.onclick = () => answerFlashcard(btn, opt, card.answer);
+        $("choices").appendChild(btn);
+      });
+      updateScore();
+    }
+
+    function answerFlashcard(btn, selected, correct) {
+      if (locked) return;
+      locked = true;
+      const buttons = [...document.querySelectorAll(".choice")];
+      if (selected === correct) {
+        score++;
+        btn.classList.add("correct");
+        $("feedback").textContent = "Super! Du bist fantastisch!";
+      } else {
+        btn.classList.add("wrong");
+        buttons.forEach(b => {
+          if (b.textContent === correct) b.classList.add("correct");
+        });
+        $("feedback").textContent = "Fast! Schau dir die richtige Antwort an.";
+      }
+      $("nextBtn").classList.remove("hidden");
+      updateScore();
+    }
+
+    function showGrammar() {
+      locked = false;
+      selectedTiles = [];
+      $("phasePill").textContent = "Phase 2｜Grammatik-Puzzle";
+      $("flashcardArea").classList.add("hidden");
+      $("grammarArea").classList.remove("hidden");
+      $("nextBtn").classList.add("hidden");
+      $("feedback").textContent = "";
+      $("checkBtn").classList.remove("hidden");
+      $("clearBtn").classList.remove("hidden");
+
+      const q = grammarQuestions[grammarIndex];
+      $("grammarHanzi").textContent = q.promptHanzi;
+      $("grammarPinyin").textContent = q.promptPinyin;
+      $("grammarQuestion").textContent = q.question;
+      $("grammarHint").innerHTML = `<strong>${q.grammarHanzi}</strong><br>${q.grammarPinyin}`;
+      $("answerBox").innerHTML = "";
+      $("wordBank").innerHTML = "";
+
+      const words = shuffle([...q.answer, ...q.extra]).map((word, idx) => ({ word, id: `tile-${grammarIndex}-${idx}-${Math.random().toString(16).slice(2)}` }));
+      words.forEach(item => $("wordBank").appendChild(makeTile(item.word, item.id)));
+      updateScore();
+    }
+
+    function makeTile(word, id) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.draggable = true;
+      tile.id = id;
+      tile.dataset.word = word;
+      tile.innerHTML = `${word}<small>${pinyinMap[word] || ""}</small>`;
+      tile.onclick = () => moveTileByTap(tile);
+      tile.ondragstart = e => e.dataTransfer.setData("text/plain", tile.id);
+      return tile;
+    }
+
+    function moveTileByTap(tile) {
+      if (locked) return;
+      if (tile.parentElement.id === "wordBank") {
+        $("answerBox").appendChild(tile);
+      } else {
+        $("wordBank").appendChild(tile);
+      }
+    }
+
+    function allowDrop(e) { e.preventDefault(); }
+
+    function dropToAnswer(e) {
+      e.preventDefault();
+      if (locked) return;
+      const id = e.dataTransfer.getData("text/plain");
+      const tile = document.getElementById(id);
+      if (tile) $("answerBox").appendChild(tile);
+    }
+
+    function dropToBank(e) {
+      e.preventDefault();
+      if (locked) return;
+      const id = e.dataTransfer.getData("text/plain");
+      const tile = document.getElementById(id);
+      if (tile) $("wordBank").appendChild(tile);
+    }
+
+    function clearAnswer() {
+      if (locked) return;
+      [...$("answerBox").children].forEach(tile => $("wordBank").appendChild(tile));
+      $("feedback").textContent = "";
+    }
+
+    function checkGrammar() {
+      if (locked) return;
+      const q = grammarQuestions[grammarIndex];
+      const user = [...$("answerBox").children].map(t => t.dataset.word);
+      const correct = q.answer;
+      const isCorrect = user.length === correct.length && user.every((w, i) => w === correct[i]);
+
+      locked = true;
+      $("checkBtn").classList.add("hidden");
+      $("clearBtn").classList.add("hidden");
+
+      if (isCorrect) {
+        score++;
+        [...$("answerBox").children].forEach(t => t.classList.add("correct"));
+        $("feedback").textContent = "Richtig! Sehr stark!";
+      } else {
+        [...$("answerBox").children].forEach(t => t.classList.add("wrong"));
+        $("feedback").innerHTML = `Noch nicht ganz. Richtig ist：<br>${correct.map(w => `<span style="display:inline-block;margin:0 6px;text-align:center;font-weight:900;color:#166534">${w}<small style="display:block;font-size:.8rem;color:#4b5563;margin-top:2px">${pinyinMap[w] || ""}</small></span>`).join("")}`;
+        showCorrectGrammar(q);
+      }
+
+      $("nextBtn").classList.remove("hidden");
+      updateScore();
+    }
+
+    function showCorrectGrammar(q) {
+      $("wordBank").innerHTML = "";
+      const correctLine = document.createElement("div");
+      correctLine.style.width = "100%";
+      correctLine.style.textAlign = "center";
+      correctLine.style.fontWeight = "950";
+      correctLine.style.fontSize = "1.2rem";
+      correctLine.style.color = "#166534";
+      correctLine.innerHTML = q.answer.map(w => `<span style="display:inline-block;margin:0 8px;text-align:center;font-weight:900">${w}<small style="display:block;color:#4b5563;font-size:.85rem;margin-top:3px">${pinyinMap[w] || ""}</small></span>`).join("");
+      $("wordBank").appendChild(correctLine);
+    }
+
+    function nextQuestion() {
+      if (phase === 1) {
+        flashIndex++;
+        if (flashIndex < flashcards.length) {
+          showFlashcard();
+        } else {
+          phase = 2;
+          showGrammar();
+        }
+      } else {
+        grammarIndex++;
+        if (grammarIndex < grammarQuestions.length) {
+          showGrammar();
+        } else {
+          showResult();
+        }
+      }
+    }
+
+    function showResult() {
+      $("gameScreen").classList.add("hidden");
+      $("resultScreen").classList.remove("hidden");
+      const percent = Math.round((score / total) * 100);
+      $("finalTitle").textContent = `${percent}%`;
+      if (percent >= 90) {
+        $("finalText").textContent = "Fantastisch! Du bist richtig stark. Berlin ist stolz auf dich!";
+      } else {
+        $("finalText").textContent = "Weiter so! Übung macht den Meister. 加油!";
+      }
+      $("bar").style.width = "100%";
+    }
+
+    function restartGame() {
+      startGame();
+    }
+  </script>
+</body>
+</html>
